@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap');
+  :root {
+    --bg:#0f1117;--surface:#181c27;--surface2:#1e2333;--border:#2a3045;
+    --accent:#4f8ef7;--accent2:#7c5cfc;--accent3:#f7c948;
+    --red:#f75858;--green:#3ecf8e;--orange:#f7924a;
+    --text:#e8eaf0;--muted:#7a82a0;
+    --mono:'IBM Plex Mono',monospace;--sans:'IBM Plex Sans',sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:13px;line-height:1.6;padding:24px;min-width:820px}
+  .report-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:28px;padding-bottom:20px;border-bottom:1px solid var(--border)}
+  .report-title{font-family:var(--mono);font-size:22px;font-weight:600;letter-spacing:-0.5px}
+  .report-subtitle{font-family:var(--mono);font-size:11px;color:var(--muted);margin-top:4px;letter-spacing:0.5px}
+  .health-badge{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;background:rgba(247,88,88,.12);border:1px solid rgba(247,88,88,.3);border-radius:4px;font-family:var(--mono);font-size:11px;font-weight:600;color:var(--red);letter-spacing:1px;text-transform:uppercase}
+  .kpi-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-bottom:24px}
+  .kpi-card{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:14px;text-align:center}
+  .kpi-value{font-family:var(--mono);font-size:28px;font-weight:600;line-height:1;margin-bottom:4px}
+  .kpi-label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.8px}
+  .kpi-sub{font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:3px}
+  .charts-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:20px}
+  .chart-card{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:18px}
+  .card-title{font-family:var(--mono);font-size:10px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:1.2px;margin-bottom:16px}
+  .legend{margin-top:12px;display:flex;flex-wrap:wrap;gap:6px 14px}
+  .legend-item{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--muted)}
+  .legend-dot{width:8px;height:8px;border-radius:2px;flex-shrink:0}
+  .bar-chart{display:flex;flex-direction:column;gap:8px;margin-top:4px}
+  .bar-row{display:flex;align-items:center;gap:8px}
+  .bar-label{font-size:11px;color:var(--muted);min-width:130px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:var(--mono)}
+  .bar-track{flex:1;height:16px;background:var(--surface2);border-radius:2px;overflow:hidden}
+  .bar-fill{height:100%;border-radius:2px}
+  .bar-count{font-family:var(--mono);font-size:10px;color:var(--muted);min-width:22px;text-align:right}
+  .section{background:var(--surface);border:1px solid var(--border);border-radius:6px;margin-bottom:16px;overflow:hidden}
+  .tabs{display:flex;border-bottom:1px solid var(--border);flex-wrap:wrap}
+  .tab-btn{padding:10px 16px;font-family:var(--mono);font-size:10px;font-weight:500;text-transform:uppercase;letter-spacing:1px;color:var(--muted);background:none;border:none;border-bottom:2px solid transparent;cursor:pointer;margin-bottom:-1px}
+  .tab-btn.active{color:var(--accent);border-bottom-color:var(--accent)}
+  .tab-pane{display:none}
+  .tab-pane.active{display:block}
+  table{width:100%;border-collapse:collapse;font-size:11px}
+  th{padding:7px 14px;text-align:left;font-family:var(--mono);font-size:9px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);font-weight:500;border-bottom:1px solid var(--border);background:var(--surface2);white-space:nowrap}
+  td{padding:7px 14px;border-bottom:1px solid rgba(42,48,69,.5);vertical-align:middle}
+  tr:last-child td{border-bottom:none}
+  tr:hover td{background:rgba(255,255,255,.02)}
+  .id-tag{font-family:var(--mono);font-size:10px;color:var(--accent);white-space:nowrap}
+  .status-pill{display:inline-block;padding:1px 7px;border-radius:3px;font-family:var(--mono);font-size:9px;font-weight:500;white-space:nowrap}
+  .pill-released{background:rgba(62,207,142,.12);color:var(--green)}
+  .pill-blocked{background:rgba(247,88,88,.12);color:var(--red)}
+  .pill-review{background:rgba(79,142,247,.12);color:var(--accent)}
+  .pill-progress,.pill-accepted{background:rgba(124,92,252,.12);color:var(--accent2)}
+  .pill-todo{background:rgba(247,201,72,.12);color:var(--accent3)}
+  .pill-canceled,.pill-rejected{background:rgba(122,130,160,.12);color:var(--muted)}
+  .pill-deploy{background:rgba(247,146,74,.12);color:var(--orange)}
+  .priority-dot{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:5px;vertical-align:middle}
+  .p-urgent{background:var(--red)}.p-high{background:var(--orange)}.p-medium{background:var(--accent3)}.p-low{background:var(--accent)}.p-none{background:var(--border)}
+  .assignee-chip,.date-chip{font-size:10px;color:var(--muted);font-family:var(--mono)}
+  .title-cell{max-width:300px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .scope-note{font-family:var(--mono);font-size:10px;color:var(--muted);padding:10px 16px;background:var(--surface2);border-top:1px solid var(--border)}
+</style>
+</head>
+<body>
+
+<div class="report-header">
+  <div>
+    <div class="report-title">Sprint 6 Report</div>
+    <div class="report-subtitle">ENG BOARD &nbsp;·&nbsp; CYCLE #83 &nbsp;·&nbsp; APR 22 – MAY 6, 2026 &nbsp;·&nbsp; GENERATED MAY 3, 2026</div>
+  </div>
+  <div class="health-badge">🔴 At Risk</div>
+</div>
+
+<div class="kpi-grid">
+  <div class="kpi-card"><div class="kpi-value" style="color:var(--text)">133</div><div class="kpi-label">Total Issues</div></div>
+  <div class="kpi-card"><div class="kpi-value" style="color:var(--green)">8</div><div class="kpi-label">Completed</div><div class="kpi-sub">6.0%</div></div>
+  <div class="kpi-card"><div class="kpi-value" style="color:var(--accent2)">110</div><div class="kpi-label">In Progress</div><div class="kpi-sub">82.7%</div></div>
+  <div class="kpi-card"><div class="kpi-value" style="color:var(--red)">25</div><div class="kpi-label">Blocked</div></div>
+  <div class="kpi-card"><div class="kpi-value" style="color:var(--orange)">71</div><div class="kpi-label">Urgent / High</div></div>
+  <div class="kpi-card"><div class="kpi-value" style="color:var(--accent3)">+23pt</div><div class="kpi-label">Scope Creep</div><div class="kpi-sub">211 → 234</div></div>
+</div>
+
+<div class="charts-row">
+  <div class="chart-card">
+    <div class="card-title">Priority Breakdown</div>
+    <canvas id="priorityPie" width="220" height="190" style="display:block;margin:0 auto"></canvas>
+    <div class="legend" id="priorityLegend"></div>
+  </div>
+  <div class="chart-card">
+    <div class="card-title">By Product Area (PA)</div>
+    <canvas id="paPie" width="220" height="190" style="display:block;margin:0 auto"></canvas>
+    <div class="legend" id="paLegend"></div>
+  </div>
+  <div class="chart-card">
+    <div class="card-title">By Source Label</div>
+    <div class="bar-chart" id="sourceChart"></div>
+  </div>
+</div>
+
+<div class="section">
+  <div class="tabs">
+    <button class="tab-btn active" onclick="showTab(this,'completed')">✅ Completed (8)</button>
+    <button class="tab-btn" onclick="showTab(this,'midprint')">➕ Mid-Sprint Adds (15)</button>
+    <button class="tab-btn" onclick="showTab(this,'rollover')">🔄 Rollovers (90)</button>
+    <button class="tab-btn" onclick="showTab(this,'urgent')">🔴 Urgent (17)</button>
+    <button class="tab-btn" onclick="showTab(this,'blocked')">🚧 Blocked (25)</button>
+    <button class="tab-btn" onclick="showTab(this,'workload')">👥 Workload</button>
+  </div>
+
+  <div class="tab-pane active" id="tab-completed">
+    <table><thead><tr><th>ID</th><th>Title</th><th>Owner</th></tr></thead><tbody>
+      <tr><td class="id-tag">ENG-1822</td><td class="title-cell">[Conversations] Add timestamps</td><td class="assignee-chip">tatiana.kurochkina</td></tr>
+      <tr><td class="id-tag">ENG-1895</td><td class="title-cell">Change how embed code is loaded</td><td class="assignee-chip">Chuck Reina</td></tr>
+      <tr><td class="id-tag">ENG-1816</td><td class="title-cell">Live Agent List getting cut off</td><td class="assignee-chip">Kyle Hall</td></tr>
+      <tr><td class="id-tag">ENG-2086</td><td class="title-cell">[Property Manager] Move between locations via keyboard</td><td class="assignee-chip">Kyle Hall</td></tr>
+      <tr><td class="id-tag">ENG-1869</td><td class="title-cell">[Embed] Shows oversized live agent avatar</td><td class="assignee-chip">devin@tryswivl.com</td></tr>
+      <tr><td class="id-tag">ENG-1444</td><td class="title-cell">Search button in location picker has wrapped text</td><td class="assignee-chip">devin@tryswivl.com</td></tr>
+      <tr><td class="id-tag">ENG-2200</td><td class="title-cell">[Embed] Remove tailwind and move to shadow dom</td><td class="assignee-chip">tatiana.kurochkina</td></tr>
+      <tr><td class="id-tag">ENG-2007</td><td class="title-cell">Self Storage Plus – Past Due Sequences Not Firing</td><td class="assignee-chip">Nick Gorodnov</td></tr>
+    </tbody></table>
+  </div>
+
+  <div class="tab-pane" id="tab-midprint">
+    <table><thead><tr><th>ID</th><th>Title</th><th>Added</th><th>Priority</th><th>Status</th><th>Owner</th></tr></thead><tbody>
+      <tr><td class="id-tag">ENG-2309</td><td class="title-cell">[Account] Add Log Out to avatar dropdown</td><td class="date-chip">Apr 22</td><td><span class="priority-dot p-high"></span>High</td><td><span class="status-pill pill-accepted">Accepted</span></td><td class="assignee-chip">Kyle Hall</td></tr>
+      <tr><td class="id-tag">ENG-2308</td><td class="title-cell">FMS Sync – Clarify Primary vs Mobile Phone Field Priority</td><td class="date-chip">Apr 22</td><td><span class="priority-dot p-high"></span>High</td><td><span class="status-pill pill-review">Code Review</span></td><td class="assignee-chip">Nick Gorodnov</td></tr>
+      <tr><td class="id-tag">ENG-2337</td><td class="title-cell">[Design System] Update mask style to remove blur</td><td class="date-chip">Apr 23</td><td><span class="priority-dot p-none"></span>None</td><td><span class="status-pill pill-accepted">Accepted</span></td><td class="assignee-chip">Kyle Hall</td></tr>
+      <tr><td class="id-tag">ENG-2312</td><td class="title-cell">Multi-location payment: investigate script for n payments</td><td class="date-chip">Apr 24</td><td><span class="priority-dot p-high"></span>High</td><td><span class="status-pill pill-canceled">Canceled</span></td><td class="assignee-chip">alex.shulyndin</td></tr>
+      <tr><td class="id-tag">ENG-2317</td><td class="title-cell">System – /forgot-password auto-populates email</td><td class="date-chip">Apr 27</td><td><span class="priority-dot p-medium"></span>Medium</td><td><span class="status-pill pill-accepted">Accepted</span></td><td class="assignee-chip">tatiana.kurochkina</td></tr>
+      <tr><td class="id-tag">ENG-2321</td><td class="title-cell">Payments – SSMCloud Payments not processing to sandbox</td><td class="date-chip">Apr 27</td><td><span class="priority-dot p-urgent"></span>Urgent</td><td><span class="status-pill pill-blocked">Blocked</span></td><td class="assignee-chip">alex.shulyndin</td></tr>
+      <tr><td class="id-tag">ENG-2319</td><td class="title-cell">Payments – SiteLink FMS Payments fail with Visa test CC</td><td class="date-chip">Apr 27</td><td><span class="priority-dot p-urgent"></span>Urgent</td><td><span class="status-pill pill-blocked">Blocked</span></td><td class="assignee-chip">alex.shulyndin</td></tr>
+      <tr><td class="id-tag">ENG-2320</td><td class="title-cell">Payments – Successful multi-location payment fully processed</td><td class="date-chip">Apr 27</td><td><span class="priority-dot p-urgent"></span>Urgent</td><td><span class="status-pill pill-accepted">Accepted</span></td><td class="assignee-chip">alex.shulyndin</td></tr>
+      <tr><td class="id-tag">ENG-2313</td><td class="title-cell">[To Approve] Multi-location payment: separate worker server</td><td class="date-chip">Apr 27</td><td><span class="priority-dot p-none"></span>None</td><td><span class="status-pill pill-accepted">Accepted</span></td><td class="assignee-chip">alex.shulyndin</td></tr>
+      <tr><td class="id-tag">ENG-2322</td><td class="title-cell">Multi-location payment: production release actions</td><td class="date-chip">Apr 28</td><td><span class="priority-dot p-high"></span>High</td><td><span class="status-pill pill-progress">In Progress</span></td><td class="assignee-chip">alex.shulyndin</td></tr>
+      <tr><td class="id-tag">ENG-2314</td><td class="title-cell">Backend – Enable Push Notifications for Existing Subscriptions</td><td class="date-chip">Apr 28</td><td><span class="priority-dot p-high"></span>High</td><td><span class="status-pill pill-todo">Todo</span></td><td class="assignee-chip">Chuck Reina</td></tr>
+      <tr><td class="id-tag">ENG-2339</td><td class="title-cell">Ticketing – Auto-apply location filter for Copper site coordinators</td><td class="date-chip">Apr 29</td><td><span class="priority-dot p-none"></span>None</td><td><span class="status-pill pill-accepted">Accepted</span></td><td class="assignee-chip">Jenna Sminkey</td></tr>
+      <tr><td class="id-tag">ENG-2341</td><td class="title-cell">Staging Regression Test [4/30/26]</td><td class="date-chip">Apr 30</td><td><span class="priority-dot p-urgent"></span>Urgent</td><td><span class="status-pill pill-canceled">Rejected</span></td><td class="assignee-chip">Steve Alexander</td></tr>
+      <tr><td class="id-tag">ENG-2344</td><td class="title-cell">Contact Center – Call Recordings is now Role/permission-locked</td><td class="date-chip">May 1</td><td><span class="priority-dot p-urgent"></span>Urgent</td><td><span class="status-pill pill-todo">Todo</span></td><td class="assignee-chip">Chuck Reina</td></tr>
+      <tr><td class="id-tag">ENG-2343</td><td class="title-cell">Roles – Custom role assignment causes Property Manager crash</td><td class="date-chip">May 1</td><td><span class="priority-dot p-urgent"></span>Urgent</td><td><span class="status-pill pill-accepted">Accepted</span></td><td class="assignee-chip">alex.shulyndin</td></tr>
+    </tbody></table>
+    <div class="scope-note">⚠️ 15 issues added after sprint start — 5 of them Urgent. Scope grew 211 → 234 pts (+11%).</div>
+  </div>
+
+  <div class="tab-pane" id="tab-rollover">
+    <table><thead><tr><th>ID</th><th>Title</th><th>Started</th><th>Priority</th><th>Status</th><th>Owner</th></tr></thead>
+    <tbody id="rollover-rows"></tbody></table>
+    <div class="scope-note">90 issues were already in progress before sprint began (Apr 22). Earliest dates back to Nov 2025.</div>
+  </div>
+
+  <div class="tab-pane" id="tab-urgent">
+    <table><thead><tr><th>ID</th><th>Title</th><th>Status</th><th>Owner</th></tr></thead><tbody>
+      <tr><td class="id-tag">ENG-2344</td><td class="title-cell">Contact Center – Call Recordings is now Role/permission-locked</td><td><span class="status-pill pill-todo">Todo</span></td><td class="assignee-chip">Chuck Reina</td></tr>
+      <tr><td class="id-tag">ENG-2343</td><td class="title-cell">Roles – Custom role assignment causes Property Manager crash</td><td><span class="status-pill pill-accepted">Accepted</span></td><td class="assignee-chip">alex.shulyndin</td></tr>
+      <tr><td class="id-tag">ENG-2321</td><td class="title-cell">Payments – SSMCloud Payments not processing to sandbox</td><td><span class="status-pill pill-blocked">Blocked</span></td><td class="assignee-chip">alex.shulyndin</td></tr>
+      <tr><td class="id-tag">ENG-2319</td><td class="title-cell">Payments – SiteLink FMS Payments fail with Visa test CC</td><td><span class="status-pill pill-blocked">Blocked</span></td><td class="assignee-chip">alex.shulyndin</td></tr>
+      <tr><td class="id-tag">ENG-2320</td><td class="title-cell">Payments – Successful multi-location payment fully processed</td><td><span class="status-pill pill-accepted">Accepted</span></td><td class="assignee-chip">alex.shulyndin</td></tr>
+      <tr><td class="id-tag">ENG-2271</td><td class="title-cell">Voice – Callers hear recording disclaimer then silence</td><td><span class="status-pill pill-canceled">Rejected</span></td><td class="assignee-chip">Nick Gorodnov</td></tr>
+      <tr><td class="id-tag">ENG-2067</td><td class="title-cell">Hook up notifications for ticketing</td><td><span class="status-pill pill-accepted">Accepted</span></td><td class="assignee-chip">Chuck Reina</td></tr>
+      <tr><td class="id-tag">ENG-2258</td><td class="title-cell">[StorEdge FMS] Define Diff Test Plan for FMS Sync Cadence Change</td><td><span class="status-pill pill-progress">In Progress</span></td><td class="assignee-chip">Shannon Chaulet</td></tr>
+      <tr><td class="id-tag">ENG-2238</td><td class="title-cell">[Platform] LLM-Based Workflows PRD &amp; Execution Plan</td><td><span class="status-pill pill-progress">In Progress</span></td><td class="assignee-chip">Shannon Chaulet</td></tr>
+      <tr><td class="id-tag">ENG-2341</td><td class="title-cell">Staging Regression Test [4/30/26]</td><td><span class="status-pill pill-canceled">Rejected</span></td><td class="assignee-chip">Steve Alexander</td></tr>
+      <tr><td class="id-tag">ENG-2186</td><td class="title-cell">CRM – Spike – Just-In-Time Customer Data Lookups</td><td><span class="status-pill pill-accepted">Accepted</span></td><td class="assignee-chip">Nick Gorodnov</td></tr>
+      <tr><td class="id-tag">ENG-2159</td><td class="title-cell">[Yardi] unit.name defaults to unit.number</td><td><span class="status-pill pill-blocked">Blocked</span></td><td class="assignee-chip">artem.anelkin</td></tr>
+      <tr><td class="id-tag">ENG-2003</td><td class="title-cell">[CLU NLP] Entity Extraction – Multi-Instance Collision</td><td><span class="status-pill pill-progress">In Progress</span></td><td class="assignee-chip">Shannon Chaulet</td></tr>
+      <tr><td class="id-tag">ENG-1735</td><td class="title-cell">Yardi: createLead</td><td><span class="status-pill pill-blocked">Blocked</span></td><td class="assignee-chip">artem.anelkin</td></tr>
+      <tr><td class="id-tag">ENG-2153</td><td class="title-cell">AI Agents – Buttons node does not load CLU intents on staging</td><td><span class="status-pill pill-accepted">Accepted</span></td><td class="assignee-chip">Chuck Reina</td></tr>
+      <tr><td class="id-tag">ENG-2007</td><td class="title-cell">Self Storage Plus – Past Due Sequences Not Firing Consistently</td><td><span class="status-pill pill-released">Released</span></td><td class="assignee-chip">Nick Gorodnov</td></tr>
+    </tbody></table>
+  </div>
+
+  <div class="tab-pane" id="tab-blocked">
+    <table><thead><tr><th>ID</th><th>Title</th><th>Priority</th><th>Owner</th></tr></thead><tbody>
+      <tr><td class="id-tag">ENG-2321</td><td class="title-cell">Payments – SSMCloud Payments not processing to sandbox</td><td><span class="priority-dot p-urgent"></span>Urgent</td><td class="assignee-chip">alex.shulyndin</td></tr>
+      <tr><td class="id-tag">ENG-2319</td><td class="title-cell">Payments – SiteLink FMS Payments fail with Visa test CC</td><td><span class="priority-dot p-urgent"></span>Urgent</td><td class="assignee-chip">alex.shulyndin</td></tr>
+      <tr><td class="id-tag">ENG-2159</td><td class="title-cell">[Yardi] unit.name defaults to unit.number</td><td><span class="priority-dot p-urgent"></span>Urgent</td><td class="assignee-chip">artem.anelkin</td></tr>
+      <tr><td class="id-tag">ENG-1735</td><td class="title-cell">Yardi: createLead</td><td><span class="priority-dot p-urgent"></span>Urgent</td><td class="assignee-chip">artem.anelkin</td></tr>
+      <tr><td class="id-tag">ENG-2247</td><td class="title-cell">Workflows – Lease:DueDate variable displays raw ISO 8601</td><td><span class="priority-dot p-high"></span>High</td><td class="assignee-chip">alex.shulyndin</td></tr>
+      <tr><td class="id-tag">ENG-2211</td><td class="title-cell">[Conversations] Takeover Fails</td><td><span class="priority-dot p-high"></span>High</td><td class="assignee-chip">Nick Gorodnov</td></tr>
+      <tr><td class="id-tag">ENG-1935</td><td class="title-cell">[Yardi] Missing tenant record for current_resident lead</td><td><span class="priority-dot p-high"></span>High</td><td class="assignee-chip">artem.anelkin</td></tr>
+      <tr><td class="id-tag">ENG-1939</td><td class="title-cell">CRM – Yardi occupied units have null tenantId</td><td><span class="priority-dot p-high"></span>High</td><td class="assignee-chip">artem.anelkin</td></tr>
+      <tr><td class="id-tag">ENG-1936</td><td class="title-cell">[Yardi] lease.endDate NULL in raw for all staging</td><td><span class="priority-dot p-high"></span>High</td><td class="assignee-chip">artem.anelkin</td></tr>
+      <tr><td class="id-tag">ENG-2154</td><td class="title-cell">[Yardi] lease.paymentStatus incorrectly derived as past due</td><td><span class="priority-dot p-high"></span>High</td><td class="assignee-chip">artem.anelkin</td></tr>
+      <tr><td class="id-tag">ENG-2160</td><td class="title-cell">[Yardi] lease.tenantId not populated for ~53% of active leases</td><td><span class="priority-dot p-high"></span>High</td><td class="assignee-chip">artem.anelkin</td></tr>
+      <tr><td class="id-tag">ENG-2156</td><td class="title-cell">[Yardi] Units marked available=false with no active lease</td><td><span class="priority-dot p-high"></span>High</td><td class="assignee-chip">artem.anelkin</td></tr>
+      <tr><td class="id-tag">ENG-1547</td><td class="title-cell">Replace typing noise in voice channel</td><td><span class="priority-dot p-high"></span>High</td><td class="assignee-chip">Kyle Hall</td></tr>
+      <tr><td class="id-tag">ENG-1857</td><td class="title-cell">Fix SMS campaign logic</td><td><span class="priority-dot p-high"></span>High</td><td class="assignee-chip">devin@tryswivl.com</td></tr>
+      <tr><td class="id-tag">ENG-2252</td><td class="title-cell">[Platform] LLM-Driven Chatbot Technical Specifications</td><td><span class="priority-dot p-medium"></span>Medium</td><td class="assignee-chip">Chuck Reina</td></tr>
+      <tr><td class="id-tag">ENG-2255</td><td class="title-cell">Ticketing – Support variables in all ticket fields</td><td><span class="priority-dot p-medium"></span>Medium</td><td class="assignee-chip">tatiana.kurochkina</td></tr>
+      <tr><td class="id-tag">ENG-2092</td><td class="title-cell">[CRM] Phone/Email/Balance columns not sortable</td><td><span class="priority-dot p-medium"></span>Medium</td><td class="assignee-chip">tatiana.kurochkina</td></tr>
+      <tr><td class="id-tag">ENG-2158</td><td class="title-cell">[Yardi] unit.features not populated</td><td><span class="priority-dot p-medium"></span>Medium</td><td class="assignee-chip">artem.anelkin</td></tr>
+      <tr><td class="id-tag">ENG-1738</td><td class="title-cell">Yardi: getAccessCode</td><td><span class="priority-dot p-medium"></span>Medium</td><td class="assignee-chip">artem.anelkin</td></tr>
+      <tr><td class="id-tag">ENG-2179</td><td class="title-cell">Site – Replace textarea with improved editor</td><td><span class="priority-dot p-medium"></span>Medium</td><td class="assignee-chip">devin@tryswivl.com</td></tr>
+      <tr><td class="id-tag">ENG-2045</td><td class="title-cell">Replace input in workflows &amp; quest builder</td><td><span class="priority-dot p-medium"></span>Medium</td><td class="assignee-chip">devin@tryswivl.com</td></tr>
+      <tr><td class="id-tag">ENG-2032</td><td class="title-cell">Replace input in settings</td><td><span class="priority-dot p-medium"></span>Medium</td><td class="assignee-chip">devin@tryswivl.com</td></tr>
+      <tr><td class="id-tag">ENG-2016</td><td class="title-cell">Account Settings: Working Hours Tab - UI</td><td><span class="priority-dot p-none"></span>None</td><td class="assignee-chip">tatiana.kurochkina</td></tr>
+      <tr><td class="id-tag">ENG-2185</td><td class="title-cell">Account Settings – Working Hours Tab - API Integration</td><td><span class="priority-dot p-none"></span>None</td><td class="assignee-chip">tatiana.kurochkina</td></tr>
+      <tr><td class="id-tag">ENG-2184</td><td class="title-cell">Account Settings – Notifications Tab API Integration</td><td><span class="priority-dot p-none"></span>None</td><td class="assignee-chip">tatiana.kurochkina</td></tr>
+    </tbody></table>
+  </div>
+
+  <div class="tab-pane" id="tab-workload">
+    <table><thead><tr><th>Engineer</th><th>Total</th><th>Completed</th><th>In Progress</th><th>To Do</th><th>% Done</th></tr></thead><tbody>
+      <tr><td>tatiana.kurochkina</td><td>34</td><td>2</td><td>31</td><td>0</td><td style="font-family:var(--mono);font-size:11px;color:var(--muted)">6%</td></tr>
+      <tr><td>alex.shulyndin</td><td>19</td><td>0</td><td>16</td><td>2</td><td style="font-family:var(--mono);font-size:11px;color:var(--muted)">0%</td></tr>
+      <tr><td>artem.anelkin</td><td>18</td><td>0</td><td>17</td><td>1</td><td style="font-family:var(--mono);font-size:11px;color:var(--muted)">0%</td></tr>
+      <tr><td>devin@tryswivl.com</td><td>17</td><td>2</td><td>15</td><td>0</td><td style="font-family:var(--mono);font-size:11px;color:var(--muted)">12%</td></tr>
+      <tr><td>Chuck Reina</td><td>12</td><td>1</td><td>7</td><td>4</td><td style="font-family:var(--mono);font-size:11px;color:var(--muted)">8%</td></tr>
+      <tr><td>Nick Gorodnov</td><td>11</td><td>1</td><td>8</td><td>2</td><td style="font-family:var(--mono);font-size:11px;color:var(--muted)">9%</td></tr>
+      <tr><td>Shannon Chaulet</td><td>11</td><td>0</td><td>8</td><td>3</td><td style="font-family:var(--mono);font-size:11px;color:var(--muted)">0%</td></tr>
+      <tr><td>Kyle Hall</td><td>7</td><td>2</td><td>5</td><td>0</td><td style="font-family:var(--mono);font-size:11px;color:var(--muted)">29%</td></tr>
+      <tr><td>Jenna Sminkey</td><td>2</td><td>0</td><td>2</td><td>0</td><td style="font-family:var(--mono);font-size:11px;color:var(--muted)">0%</td></tr>
+      <tr><td>Mason Levy</td><td>1</td><td>0</td><td>0</td><td>1</td><td style="font-family:var(--mono);font-size:11px;color:var(--muted)">0%</td></tr>
+      <tr><td>Steve Alexander</td><td>1</td><td>0</td><td>1</td><td>0</td><td style="font-family:var(--mono);font-size:11px;color:var(--muted)">0%</td></tr>
+    </tbody></table>
+  </div>
+</div>
+
+<script>
+function showTab(btn, name) {
+  document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  btn.classList.add('active');
+}
+
+const rollovers = [
+  ['ENG-1444','Search button in location picker wrapped text','2025-11-14','Medium','Released','devin@tryswivl.com'],
+  ['ENG-1641','Ticket Domain Models & Enums','2026-01-08','High','Accepted','tatiana.kurochkina'],
+  ['ENG-1624','Epic: Ticket Foundations','2026-01-21','None','In Progress','Shannon Chaulet'],
+  ['ENG-1806','Basic CI setup','2026-02-03','None','Accepted','Nick Gorodnov'],
+  ['ENG-1735','Yardi: createLead','2026-02-13','Urgent','Blocked','artem.anelkin'],
+  ['ENG-1739','Yardi: appendTenantNotes','2026-02-17','High','Code Review','artem.anelkin'],
+  ['ENG-1895','Change how embed code is loaded','2026-02-18','High','Released','Chuck Reina'],
+  ['ENG-1822','[Conversations] Add timestamps','2026-02-19','Medium','Released','tatiana.kurochkina'],
+  ['ENG-1816','Live Agent List getting cut off','2026-02-24','None','Released','Kyle Hall'],
+  ['ENG-1935','[Yardi] Missing tenant record for current_resident lead','2026-02-25','High','Blocked','artem.anelkin'],
+  ['ENG-1939','CRM - Yardi occupied units have null tenantId','2026-02-25','High','Blocked','artem.anelkin'],
+  ['ENG-1996','Data - Investigate reducing StorEdge and SiteLink API calls','2026-03-03','High','In Progress','Shannon Chaulet'],
+  ['ENG-1936','[Yardi] lease.endDate NULL in raw for all staging','2026-03-03','High','Blocked','artem.anelkin'],
+  ['ENG-1930','[Yardi] lease.dueDate may not be properly normalized','2026-03-03','High','Accepted','artem.anelkin'],
+  ['ENG-1931','[Yardi] lease.paymentStatus is always UNKNOWN','2026-03-03','High','Accepted','artem.anelkin'],
+  ['ENG-2003','[CLU NLP] Entity Extraction - Multi-Instance Collision','2026-03-07','Urgent','In Progress','Shannon Chaulet'],
+  ['ENG-2067','Hook up notifications for ticketing','2026-03-10','Urgent','Accepted','Chuck Reina'],
+  ['ENG-2016','Account Settings: Working Hours Tab - UI','2026-03-10','None','Blocked','tatiana.kurochkina'],
+  ['ENG-2032','Replace input in settings','2026-03-10','Medium','Blocked','devin@tryswivl.com'],
+  ['ENG-2086','[Property Manager] Move between locations via keyboard','2026-03-12','Low','Released','Kyle Hall'],
+  ['ENG-2043','Replace input in property manager','2026-03-14','Medium','Accepted','devin@tryswivl.com'],
+  ['ENG-2108','Replace input in contact center','2026-03-16','Medium','Accepted','devin@tryswivl.com'],
+  ['ENG-2045','Replace input in workflows & quest builder','2026-03-17','Medium','Blocked','devin@tryswivl.com'],
+  ['ENG-1869','[Embed] Shows oversized live agent avatar','2026-03-18','High','Released','devin@tryswivl.com'],
+  ['ENG-2015','Account Settings: Notifications Tab UI','2026-03-19','None','Accepted','tatiana.kurochkina'],
+  ['ENG-1897','[Tickets] Priority field and Activity log event incorrect','2026-03-19','Medium','Accepted','tatiana.kurochkina'],
+  ['ENG-2085','[FMS Payments] Payment link only includes leases at locationId','2026-03-20','Medium','Accepted','Shannon Chaulet'],
+  ['ENG-2149','[Contact Center] Update filter experience in Inventory','2026-03-20','Medium','Code Review','devin@tryswivl.com'],
+  ['ENG-2007','Self Storage Plus - Past Due Sequences Not Firing','2026-03-23','Urgent','Released','Nick Gorodnov'],
+  ['ENG-2153','AI Agents - Buttons node does not load CLU intents','2026-03-24','Urgent','Accepted','Chuck Reina'],
+  ['ENG-2174','Ticketing - Task containers do not expand for long text','2026-03-25','Low','Accepted','tatiana.kurochkina'],
+  ['ENG-2062','CRM - StorEdge units not syncing for locations','2026-03-26','High','In Progress','artem.anelkin'],
+  ['ENG-2145','Create functionality on multi-location payment','2026-03-30','High','Accepted','alex.shulyndin'],
+  ['ENG-2179','Site - Replace textarea with improved editor','2026-03-30','Medium','Blocked','devin@tryswivl.com'],
+  ['ENG-2185','Account Settings - Working Hours Tab - API Integration','2026-03-31','None','Blocked','tatiana.kurochkina'],
+  ['ENG-2156','[Yardi] Units marked available=false with no active lease','2026-03-31','High','Blocked','artem.anelkin'],
+  ['ENG-2158','[Yardi] unit.features not populated','2026-03-31','Medium','Blocked','artem.anelkin'],
+  ['ENG-2159','[Yardi] unit.name defaults to unit.number','2026-03-31','Urgent','Blocked','artem.anelkin'],
+  ['ENG-2160','[Yardi] lease.tenantId not populated for 53% of active leases','2026-03-31','High','Blocked','artem.anelkin'],
+  ['ENG-2184','Account Settings - Notifications Tab API Integration','2026-03-31','None','Blocked','tatiana.kurochkina'],
+  ['ENG-2186','CRM - Spike - Just-In-Time Customer Data Lookups','2026-04-01','Urgent','Accepted','Nick Gorodnov'],
+  ['ENG-2200','[Embed] Remove tailwind and move to shadow dom','2026-04-03','High','Released','tatiana.kurochkina'],
+  ['ENG-2092','[CRM] Phone/Email/Balance columns not sortable','2026-04-03','Medium','Blocked','tatiana.kurochkina'],
+  ['ENG-1922','[Escalation History] Search is case-sensitive','2026-04-03','Low','Accepted','tatiana.kurochkina'],
+  ['ENG-2199','Codebase - Audit and replace remaining dropdown components','2026-04-03','Low','Code Review','devin@tryswivl.com'],
+  ['ENG-2198','Property Manager - Replace dropdown with reusable select','2026-04-03','Low','Waiting to Deploy','devin@tryswivl.com'],
+  ['ENG-1877','[Transcripts] Endless animated spinner icon','2026-04-06','Low','Accepted','tatiana.kurochkina'],
+  ['ENG-2178','System - LLM-based Chatbot proof-of-concept','2026-04-07','High','In Progress','Chuck Reina'],
+  ['ENG-1738','Yardi: getAccessCode','2026-04-07','Medium','Blocked','artem.anelkin'],
+  ['ENG-2207','CRM - Add New modal missing error handling','2026-04-08','Medium','Code Review','devin@tryswivl.com'],
+  ['ENG-2152','Data - SiteLink lease is missing unitId in production','2026-04-08','High','Accepted','alex.shulyndin'],
+  ['ENG-2209','Property Manager - Cortex - Input text escapes bounds','2026-04-08','Low','Accepted','tatiana.kurochkina'],
+  ['ENG-2208','Property Manager - Cortex - Variable underlining misplaced','2026-04-08','High','Accepted','tatiana.kurochkina'],
+  ['ENG-1920','[Push Notifications] Turn On button issue','2026-04-08','Medium','Code Review','devin@tryswivl.com'],
+  ['ENG-2090','[Contact Center] Filter presents redundant unit status','2026-04-08','Medium','Code Review','devin@tryswivl.com'],
+  ['ENG-2154','[Yardi] lease.paymentStatus incorrectly derived as past due','2026-04-08','High','Blocked','artem.anelkin'],
+  ['ENG-1983','CRM - No Location filter includes users with locations','2026-04-09','High','Code Review','Nick Gorodnov'],
+  ['ENG-1805','[Chatbot] Position not working on mobile','2026-04-09','Medium','Accepted','tatiana.kurochkina'],
+  ['ENG-2211','[Conversations] Takeover Fails','2026-04-09','High','Blocked','Nick Gorodnov'],
+  ['ENG-2219','Property Manager - Auto-populate spot variables','2026-04-09','Medium','Code Review','artem.anelkin'],
+  ['ENG-2222','Design system - reusable modal component','2026-04-09','Medium','Code Review','devin@tryswivl.com'],
+  ['ENG-1857','Fix SMS campaign logic','2026-04-09','High','Blocked','devin@tryswivl.com'],
+  ['ENG-2034','[Store Picker] Horizontal scrolling on desktop','2026-04-10','Medium','Accepted','tatiana.kurochkina'],
+  ['ENG-1839','[Dropdown] Arrow not aligned to the right','2026-04-10','Low','Accepted','tatiana.kurochkina'],
+  ['ENG-1823','[Conversations] Show invisibles in transcripts','2026-04-10','High','Code Review','artem.anelkin'],
+  ['ENG-2229','Studio/settings - update push notifications buttons','2026-04-10','Medium','Code Review','devin@tryswivl.com'],
+  ['ENG-2237','FMS Sync - Tenant flagged as active before move-in date','2026-04-13','High','Accepted','artem.anelkin'],
+  ['ENG-2212','Backend - Spike - Dev Environment Setup','2026-04-13','High','Accepted','Shannon Chaulet'],
+  ['ENG-2189','Workflows - Add channel and source to payments','2026-04-13','High','Accepted','alex.shulyndin'],
+  ['ENG-2238','[Platform] LLM-Based Workflows PRD and Execution Plan','2026-04-13','Urgent','In Progress','Shannon Chaulet'],
+  ['ENG-2253','[Transcript] Surface System Events Inline in Chat','2026-04-15','Medium','Waiting to Deploy','tatiana.kurochkina'],
+  ['ENG-2255','Ticketing - Support variables in all ticket fields','2026-04-15','Medium','Blocked','tatiana.kurochkina'],
+  ['ENG-2252','[Platform] LLM-Driven Chatbot Technical Specifications','2026-04-15','Medium','Blocked','Chuck Reina'],
+  ['ENG-2246','StorEdge - LocationSyncResult.EntityStats missing leases','2026-04-15','None','Accepted','alex.shulyndin'],
+  ['ENG-2258','[StorEdge FMS] Define Diff Test Plan','2026-04-16','Urgent','In Progress','Shannon Chaulet'],
+  ['ENG-2254','CRM - Add New button cut off on smaller resolutions','2026-04-16','Medium','Accepted','tatiana.kurochkina'],
+  ['ENG-2263','[Design System] Define Variable Input Pattern','2026-04-17','Medium','Waiting to Deploy','tatiana.kurochkina'],
+  ['ENG-2248','Sequences - Location not updating when sequences fire','2026-04-17','Medium','Code Review','Nick Gorodnov'],
+  ['ENG-1547','Replace typing noise in voice channel','2026-04-17','High','Blocked','Kyle Hall'],
+  ['ENG-1677','AI Agents - UserVar Is Mobile not working','2026-04-17','Medium','Accepted','Nick Gorodnov'],
+  ['ENG-2261','Backend - Ticketing - Variable Support for Ticket Fields','2026-04-17','High','In Progress','Chuck Reina'],
+  ['ENG-2271','Voice - Callers hear recording disclaimer then silence','2026-04-20','Urgent','Rejected','Nick Gorodnov'],
+  ['ENG-2264','Backend - Yardi Integration - Prep for Yardi QA Qualification','2026-04-20','High','Code Review','alex.shulyndin'],
+  ['ENG-2273','PRD Feedback - Jenna - Project Snowy','2026-04-20','High','Accepted','Jenna Sminkey'],
+  ['ENG-2272','PRD Feedback - Chuck - Project Snowy','2026-04-20','High','Accepted','Chuck Reina'],
+  ['ENG-2268','PRD Creation','2026-04-20','High','Accepted','Shannon Chaulet'],
+  ['ENG-2274','Edge case with multi-location payment','2026-04-21','High','Accepted','alex.shulyndin'],
+  ['ENG-2276','[Website/Chat] Workaround for Chrome AI Mode Omnibox','2026-04-21','High','Canceled','tatiana.kurochkina'],
+];
+
+const pMap = {Urgent:'p-urgent',High:'p-high',Medium:'p-medium',Low:'p-low',None:'p-none'};
+const sMap = {Released:'released',Blocked:'blocked','Code Review':'review','In Progress':'progress',Accepted:'accepted',Todo:'todo',Canceled:'canceled','Waiting to Deploy':'deploy',Rejected:'canceled'};
+
+const tbody = document.getElementById('rollover-rows');
+rollovers.forEach(([id, title, started, prio, status, owner]) => {
+  const tr = document.createElement('tr');
+  tr.innerHTML = `<td class="id-tag">${id}</td><td class="title-cell">${title}</td><td class="date-chip">${started}</td><td><span class="priority-dot ${pMap[prio]||'p-none'}"></span>${prio}</td><td><span class="status-pill pill-${sMap[status]||'accepted'}">${status}</span></td><td class="assignee-chip">${owner}</td>`;
+  tbody.appendChild(tr);
+});
+
+function drawDonut(canvasId, data, legendId) {
+  const canvas = document.getElementById(canvasId);
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  const cx = W/2, cy = H/2, r = Math.min(cx,cy) - 14;
+  const total = data.reduce((s,d) => s + d.v, 0);
+  let angle = -Math.PI/2;
+  ctx.clearRect(0,0,W,H);
+  data.forEach(d => {
+    const sweep = (d.v/total)*2*Math.PI;
+    ctx.beginPath();
+    ctx.moveTo(cx,cy);
+    ctx.arc(cx,cy,r,angle,angle+sweep);
+    ctx.closePath();
+    ctx.fillStyle = d.c;
+    ctx.fill();
+    ctx.strokeStyle = '#0f1117';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    angle += sweep;
+  });
+  ctx.beginPath();
+  ctx.arc(cx,cy,r*0.52,0,2*Math.PI);
+  ctx.fillStyle = '#181c27';
+  ctx.fill();
+  ctx.fillStyle = '#e8eaf0';
+  ctx.font = '600 18px IBM Plex Mono,monospace';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(total, cx, cy-7);
+  ctx.fillStyle = '#7a82a0';
+  ctx.font = '400 9px IBM Plex Sans,sans-serif';
+  ctx.fillText('TOTAL', cx, cy+8);
+  const leg = document.getElementById(legendId);
+  if (leg) {
+    leg.innerHTML = '';
+    data.forEach(d => {
+      const el = document.createElement('div');
+      el.className = 'legend-item';
+      el.innerHTML = `<span class="legend-dot" style="background:${d.c}"></span>${d.l} <span style="font-family:var(--mono);color:var(--text);margin-left:3px">${d.v}</span>`;
+      leg.appendChild(el);
+    });
+  }
+}
+
+drawDonut('priorityPie', [
+  {l:'Urgent', v:17, c:'#f75858'},
+  {l:'High',   v:54, c:'#f7924a'},
+  {l:'Medium', v:35, c:'#f7c948'},
+  {l:'Low',    v:13, c:'#4f8ef7'},
+  {l:'No Priority', v:14, c:'#2a3045'}
+], 'priorityLegend');
+
+drawDonut('paPie', [
+  {l:'CRM',            v:13, c:'#7c5cfc'},
+  {l:'Ticketing',      v:10, c:'#4f8ef7'},
+  {l:'Contact Center', v:9,  c:'#3ecf8e'},
+  {l:'Property Mgr',   v:7,  c:'#f7924a'},
+  {l:'System',         v:6,  c:'#f7c948'},
+  {l:'AI Agents',      v:6,  c:'#f75858'},
+  {l:'spot',           v:5,  c:'#a78bfa'},
+  {l:'Workflows',      v:4,  c:'#34d399'},
+  {l:'Website',        v:4,  c:'#fb7185'},
+  {l:'FMS Sync',       v:3,  c:'#60a5fa'},
+  {l:'Other',          v:66, c:'#1e2333'}
+], 'paLegend');
+
+const sources = [
+  {label:'SRC: CX',          value:27, color:'#4f8ef7'},
+  {label:'SRC: QA',          value:25, color:'#7c5cfc'},
+  {label:'SRC: Product',     value:16, color:'#3ecf8e'},
+  {label:'SRC: Engineering', value:5,  color:'#f7924a'},
+  {label:'Unlabeled',        value:60, color:'#2a3045'},
+];
+const maxV = Math.max(...sources.map(s => s.value));
+const sc = document.getElementById('sourceChart');
+sources.forEach(s => {
+  const row = document.createElement('div');
+  row.className = 'bar-row';
+  row.innerHTML = `<span class="bar-label">${s.label}</span><div class="bar-track"><div class="bar-fill" style="width:${(s.value/maxV*100).toFixed(1)}%;background:${s.color}"></div></div><span class="bar-count">${s.value}</span>`;
+  sc.appendChild(row);
+});
+</script>
+</body>
+</html>
